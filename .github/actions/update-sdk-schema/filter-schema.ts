@@ -10,8 +10,11 @@ export function filterSchema(schemaYaml: string, scopes: ScopesMap, allowedScope
       console.error(`Scope ${scope} did not found in the configuration`)
       continue
     }
-    const { path, methods } = scopes[scope]
-    allowedMethods.set(path, new Set(methods))
+    for (const [path, methods] of Object.entries(scopes[scope])) {
+      const allowed = allowedMethods.get(path) ?? new Set<string>()
+      methods.forEach((method) => allowed.add(method))
+      allowedMethods.set(path, allowed)
+    }
   }
 
   for (const path in schema.paths) {
