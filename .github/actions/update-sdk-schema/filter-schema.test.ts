@@ -1,6 +1,6 @@
 import * as yaml from 'js-yaml'
 import { filterSchema } from './filter-schema.ts'
-import { getScopePaths, loadScopes } from './scopes.ts'
+import { loadScopes } from './scopes.ts'
 
 const scopes = loadScopes(`
 events:
@@ -218,25 +218,34 @@ write:
   })
 })
 
-describe('getScopePaths', () => {
-  it('reads `paths`', () => {
-    expect(getScopePaths({ paths: { '/labels': ['post'], '/labels/bulk': ['post'] } })).toEqual({
-      '/labels': ['post'],
-      '/labels/bulk': ['post'],
+describe('loadScopes', () => {
+  it('normalizes both formats to path -> methods', () => {
+    expect(
+      loadScopes(`
+labels:
+  paths:
+    /labels: [post]
+    /labels/bulk: [post]
+webhook:
+  path: /webhook
+  methods: [post]
+`)
+    ).toEqual({
+      labels: { '/labels': ['post'], '/labels/bulk': ['post'] },
+      webhook: { '/webhook': ['post'] },
     })
   })
 
-  it('reads legacy `path` and `methods`', () => {
-    expect(getScopePaths({ path: '/webhook', methods: ['post'] })).toEqual({ '/webhook': ['post'] })
-  })
-
-  it('prefers `paths` when both formats are set', () => {
-    expect(getScopePaths({ path: '/old', methods: ['get'], paths: { '/new': ['post'] } })).toEqual({
-      '/new': ['post'],
-    })
-  })
-
-  it('returns no paths for an empty scope', () => {
-    expect(getScopePaths({})).toEqual({})
+  it.each([
+    ['a non-map document', '- events'],
+    ['a scope that is not a map', 'events: /events'],
+    ['a scope without paths', 'events: {}'],
+    ['mixed formats', 'events: { path: /old, methods: [get], paths: { /new: [post] } }'],
+    ['unknown keys', 'events: { path: /events, methods: [get], method: get }'],
+    ['methods that are not a list', 'events: { path: /events, methods: get }'],
+    ['legacy path without methods', 'events: { path: /events }'],
+    ['an unknown method', 'events: { paths: { /events: [gte] } }'],
+  ])('rejects %s', (_, scopesYaml) => {
+    expect(() => loadScopes(scopesYaml)).toThrow()
   })
 })

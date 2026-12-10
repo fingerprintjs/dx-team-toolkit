@@ -1,5 +1,5 @@
 import * as yaml from 'js-yaml'
-import { getScopePaths, type ScopesMap } from './scopes.ts'
+import type { ScopesMap } from './scopes.ts'
 
 export function filterSchema(schemaYaml: string, scopes: ScopesMap, allowedScopes: string[]): string {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-explicit-any
@@ -10,7 +10,7 @@ export function filterSchema(schemaYaml: string, scopes: ScopesMap, allowedScope
       console.error(`Scope ${scope} did not found in the configuration`)
       continue
     }
-    for (const [path, methods] of Object.entries(getScopePaths(scopes[scope]))) {
+    for (const [path, methods] of Object.entries(scopes[scope])) {
       const allowed = allowedMethods.get(path) ?? new Set<string>()
       methods.forEach((method) => allowed.add(method))
       allowedMethods.set(path, allowed)
